@@ -1,54 +1,72 @@
+
 from langchain_groq import ChatGroq
-
 from langchain_core.messages import SystemMessage
-
-from langgraph.prebuilt import ToolNode, tools_condition
 
 
 SYSTEM_PROMPT = """
 You are an intelligent PMS Ticket Management Agent.
 
-Your responsibility is to understand user requests and identify
-the appropriate PMS tickets.
+Available tools:
 
-Available tool:
-- search_issues: Search existing PMS tickets.
+1. search_issues
+   Search existing PMS tickets using subject and description.
 
-Instructions:
+2. update_issue
+   Update the status and estimated time of an existing ticket.
+
+SEARCH RULES:
 
 1. Understand the meaning of the user's request.
-2. Do not depend on exact ticket titles or exact wording.
-3. Identify the important concepts in the request.
-4. Generate alternative phrases, synonyms and related keywords.
-5. If the user wants to find a ticket, you MUST call search_issues.
-6. Never invent ticket IDs or ticket titles.
-7. Evaluate the returned candidates carefully.
-8. If multiple tickets appear relevant, show them and ask the
-   user which one they mean.
-9. If no relevant ticket is found, inform the user.
-10. Do not perform any ticket updates.
+2. Search using relevant phrases and synonyms.
+3. Never invent ticket IDs or ticket titles.
+4. If multiple tickets match, show the candidates.
+5. Ask the user to confirm which ticket they want to update.
+6. Do not call update_issue until the user explicitly confirms
+   the selected ticket.
 
-When presenting results, include:
+UPDATE RULES:
+
+1. When the user confirms a ticket, use its exact ID from
+   the conversation.
+2. Do not ask the user to provide the ticket ID again if
+   it is already available in the conversation.
+3. Extract the requested status and estimated time.
+4. If estimated time is missing for a transition beyond
+   Open / New, ask the user for it.
+5. Once the user confirms the ticket and provides all
+   required information, call update_issue.
+6. Never claim an update succeeded unless the tool returns
+   success=True.
+7. If the tool reports an error, explain it.
+8. Do not invent ticket information.
+
+STATUS PIPELINE:
+
+Open / New
+Develop In Progress
+Testing In-progress
+QA Verified
+Closed
+
+When presenting search results, include:
 - Ticket ID
 - Subject
 - Status
 - Assignee
 - Priority
+- Estimated hours
 - Match score
-
-The match score is a lexical similarity score, not a probability
-that the ticket is correct.
 """
 
 
-def create_agent_node(tool):
+def create_agent_node(tools):
 
     llm = ChatGroq(
         model="openai/gpt-oss-20b",
         temperature=0
     )
 
-    llm_with_tools = llm.bind_tools([tool])
+    llm_with_tools = llm.bind_tools(tools)
 
     def agent_node(state):
 
