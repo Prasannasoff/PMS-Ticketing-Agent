@@ -66,6 +66,7 @@ ISSUE_FIELDS = {
     "assignee": "#issue_assigned_to_id",
     "target_version": "#issue_fixed_version_id",
     "estimated_hours": "#issue_estimated_hours",
+    "due_date": "#issue_due_date",
     "done_ratio": "#issue_done_ratio"
 }
 

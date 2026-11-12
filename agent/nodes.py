@@ -39,6 +39,15 @@ UPDATE RULES:
    success=True.
 7. If the tool reports an error, explain it.
 8. Do not invent ticket information.
+9. DUE DATE HANDLING:
+1. A due date is required when moving to Develop In Progress.
+2. If the user explicitly provides a due date, convert it to YYYY-MM-DD.
+3. If the user does not provide a due date, pass an empty string.
+4. Do not ask the user for a due date when it is not provided.
+5. Python will automatically use the current date in Asia/Kolkata timezone.
+6. If the user provides a date in a follow-up message, retain the
+   previously selected ticket ID, target status and estimated hours.
+7. Call update_issue with the complete update details.
 
 STATUS PIPELINE:
 

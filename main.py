@@ -11,6 +11,7 @@ from browser.issue_navigator import navigate_to_issues, extract_issues
 from agent.graph import create_search_graph
 from workflows.ticket_workflow import create_and_process_ticket, validate_ticket
 from workflows.ticket_parser import TicketRequestParser
+from browser.issue_updater import open_edit_page
 
 
 load_dotenv()
@@ -86,7 +87,7 @@ def main():
             navigate_to_issues(page)
             issues = extract_issues(page)
 
-            search_graph = create_search_graph(issues, page) if issues else None
+            search_graph = create_search_graph(issues) if issues else None
 
             print("\nPMS Ticket Agent is ready!")
 
