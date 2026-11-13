@@ -67,15 +67,19 @@ When presenting search results, include:
 - Match score
 """
 
-
+# Factory function: A factory function is a function that creates and returns another function or object without executing the created function. The returned function can access variables from the factory function's scope even after the factory function has finished executing. This behavior is called a closure.
+# This function executes only during graph initialization.
 def create_agent_node(tools):
 
     llm = ChatGroq(
         model="openai/gpt-oss-20b",
         temperature=0
     )
-
+    # Initialize the LLM once when the factory function is called.
+    # It is not initialized again every time the agent node executes.
     llm_with_tools = llm.bind_tools(tools)
+    # Bind the available tools to the LLM.
+    # This provides the LLM with tool names, descriptions and input schemas.
 
     def agent_node(state):
 
@@ -83,10 +87,16 @@ def create_agent_node(tools):
             SystemMessage(content=SYSTEM_PROMPT)
         ] + state["messages"]
 
+        # The inner function can access variables from its outer function,
+        # such as llm_with_tools, even after create_agent_node() has finished.
+        # This behavior is called a closure.
+
         response = llm_with_tools.invoke(messages)
 
         return {
             "messages": [response]
         }
 
-    return agent_node
+    return agent_node # It Returns the inner function itself, not its execution result of inner function.
+    # The inner function is not executed here.
+    # LangGraph will execute it later when search_graph.invoke() is called.

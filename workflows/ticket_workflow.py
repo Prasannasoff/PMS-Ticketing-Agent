@@ -156,10 +156,7 @@ def create_and_process_ticket(page, ticket):
     # STEP 1: Create ticket
     # ------------------------------------------------
 
-    created_ticket = create_ticket(
-        page,
-        ticket_data
-    )
+    created_ticket = create_ticket(page,ticket_data)
 
     issue_id = created_ticket["id"]
 

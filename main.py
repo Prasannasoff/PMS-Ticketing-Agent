@@ -87,7 +87,7 @@ def main():
             navigate_to_issues(page)
             issues = extract_issues(page)
 
-            search_graph = create_search_graph(issues) if issues else None
+            search_graph = create_search_graph(issues) if issues else None #Creating Graph workflow
 
             print("\nPMS Ticket Agent is ready!")
 
