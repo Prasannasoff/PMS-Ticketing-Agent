@@ -12,12 +12,12 @@ from config.settings import (
     ISSUE_FIELDS
 )
 from browser.authentication import is_authenticated, login
-from browser.issue_updater import open_edit_page, transition_status
+from browser.ticket_updater import open_edit_page, transition_status
 
 
-def create_issue_update_tool():
+def update_ticket_tool():
 
-    def update_issue(issue_id: str, target_status: str, estimated_hours: float = None, due_date: str = "") -> str:
+    def update_ticket(issue_id: str, target_status: str, estimated_hours: float = None, due_date: str = "") -> str:
 
         if not issue_id.isdigit():
             return json.dumps({"success": False, "error": "Invalid ticket ID"})
@@ -120,8 +120,8 @@ def create_issue_update_tool():
             })
 
     return StructuredTool.from_function(
-        func=update_issue,
-        name="update_issue",
+        func=update_ticket,
+        name="update_ticket",
        description=(
     "Update an existing PMS ticket's status, estimated hours, and due date. "
     "A due date and estimated hours is mandatory when moving to Develop In Progress. "

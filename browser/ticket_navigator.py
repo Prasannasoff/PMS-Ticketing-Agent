@@ -26,7 +26,7 @@ ISSUE_COLUMNS = [
 ]
 
 
-def navigate_to_issues(page):
+def navigate_to_tickets(page):
 
     params = [
         ("set_filter", "1"),
@@ -71,7 +71,7 @@ def get_cell_value(row, column):
     return cell.first.inner_text().strip() or None
 
 
-def extract_issues(page):
+def extract_tickets(page):
 
     rows = page.locator("table.issues tbody tr.issue")
 

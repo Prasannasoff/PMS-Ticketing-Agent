@@ -5,15 +5,17 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from agent.state import MessagesState
 from agent.nodes import create_agent_node   
 
-from tools.issue_search import create_issue_search_tool
-from tools.issue_update import create_issue_update_tool
+from tools.create_ticket_tool import create_ticket_tool
+from tools.search_ticket_tool import search_ticket_tool
+from tools.update_ticket_tool import update_ticket_tool
 
 
-def create_search_graph(issues):
-    search_tool = create_issue_search_tool(issues)
-    update_tool = create_issue_update_tool()
+def create_graph():
+    create_tool = create_ticket_tool()
+    search_tool = search_ticket_tool()
+    update_tool = update_ticket_tool()
 
-    available_tools = [search_tool, update_tool]
+    available_tools = [search_tool, create_tool, update_tool]
 
     agent_node = create_agent_node(available_tools) # Bind all available tools, along with their descriptions and input schemas, to the LLM so it can decide which tool to call.
     builder = StateGraph(MessagesState) # Define the graph state to maintain conversation messages across all nodes and workflow executions.

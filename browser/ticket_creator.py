@@ -4,7 +4,7 @@ from config.settings import NEW_ISSUE_URL
 from browser.form_helpers import (fill_standard_ticket_fields)
 
 
-def create_ticket(page, ticket):
+def create_pms_ticket(page, ticket):
 
     print("\nOpening New Issue form...")
 
