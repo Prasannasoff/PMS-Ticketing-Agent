@@ -10,10 +10,10 @@ from tools.search_ticket_tool import search_ticket_tool
 from tools.update_ticket_tool import update_ticket_tool
 
 
-def create_graph():
-    create_tool = create_ticket_tool()
-    search_tool = search_ticket_tool()
-    update_tool = update_ticket_tool()
+def create_graph(browser_session):
+    create_tool = create_ticket_tool(browser_session)
+    search_tool = search_ticket_tool(browser_session)
+    update_tool = update_ticket_tool(browser_session)
 
     available_tools = [search_tool, create_tool, update_tool]
 

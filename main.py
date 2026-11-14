@@ -1,90 +1,91 @@
-import os
 
+import os
+import asyncio
+import time
 from dotenv import load_dotenv
-from playwright.sync_api import sync_playwright
 from langchain_core.messages import HumanMessage
 
-from config.settings import AUTH_FILE
-from browser.authentication import is_authenticated, login
+from config.settings import (
+    AUTH_FILE,
+    CURRENT_SPRINT_ID,
+    CURRENT_SPRINT_NAME
+)
+
 from agent.graph import create_graph
+from browser.session import BrowserSession
 
 
 load_dotenv()
 
 
-def main():
+async def main():
 
-    os.makedirs(os.path.dirname(AUTH_FILE), exist_ok=True)
+    os.makedirs(
+        os.path.dirname(AUTH_FILE),
+        exist_ok=True
+    )
 
-    with sync_playwright() as p:
+    browser_session = BrowserSession(
+        headless=True
+    )
 
-        browser = p.chromium.launch(headless=False)
+    try:
 
-        context = (
-            browser.new_context(storage_state=AUTH_FILE)
-            if os.path.exists(AUTH_FILE)
-            else browser.new_context()
+        # PHASE 1: Start the persistent browser and authenticate.
+        await browser_session.start()
+
+        print(
+            f"\nCurrent sprint: {CURRENT_SPRINT_NAME}"
+            f"\nCurrent sprint ID: {CURRENT_SPRINT_ID}"
         )
 
-        page = context.new_page()
+        # PHASE 2: Initialize the agent with the shared browser session.
+        search_graph = create_graph(browser_session)
 
-        try:
+        print("\nPMS Ticket Agent is ready!")
 
-            # ---------------------------------------
-            # PHASE 1: Authenticate
-            # ---------------------------------------
+        # PHASE 3: Conversation.
+        conversation_messages = []
 
-            if not is_authenticated(page):
-                print("PMS session expired. Logging in...")
-                login(page)
-                context.storage_state(path=AUTH_FILE)
-                print("PMS session saved.")
-            else:
-                print("Existing PMS session is valid.")
+        while True:
 
-            # ---------------------------------------
-            # PHASE 2: Initialize Agent
-            # ---------------------------------------
+            user_input = input("\nYou: ").strip()
 
-            search_graph = create_graph()
+            if user_input.lower() in ["exit", "quit"]:
+                break
 
-            print("\nPMS Ticket Agent is ready!")
+            if not user_input:
+                continue
 
-            # ---------------------------------------
-            # PHASE 3: Conversation
-            # ---------------------------------------
+            conversation_messages.append(
+                HumanMessage(content=user_input)
+            )
 
-            conversation_messages = []
+            started = time.perf_counter()
 
-            while True:
 
-                user_input = input("\nYou: ").strip()
+            # Invoke the asynchronous LangGraph workflow.
+            result = await search_graph.ainvoke({
+                "messages": conversation_messages
+            })
 
-                if user_input.lower() in ["exit", "quit"]:
-                    break
+            print(
+                f"\n[TIMING] Complete conversation turn: "
+                f"{time.perf_counter() - started:.2f}s"
+            )
+            # Preserve complete conversation history.
+            conversation_messages = result["messages"]
 
-                if not user_input:
-                    continue
+            response = conversation_messages[-1]
 
-                conversation_messages.append(
-                    HumanMessage(content=user_input)
-                )
+            print("\nAgent:", response.content)
 
-                result = search_graph.invoke({
-                    "messages": conversation_messages
-                })
+    finally:
 
-                # Preserve the complete conversation history.
-                conversation_messages = result["messages"]
-
-                response = conversation_messages[-1]
-
-                print("\nAgent:", response.content)
-
-        finally:
-            context.close()
-            browser.close()
+        # Close the browser when the conversation ends.
+        await browser_session.close()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
+

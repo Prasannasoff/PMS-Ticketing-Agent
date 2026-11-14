@@ -1,12 +1,14 @@
-from urllib.parse import urlencode
+
+from urllib.parse import urlencode, urljoin
+import time
 
 from config.settings import (
     ISSUES_URL,
+    PMS_BASE_URL,
     DEFAULT_FILTERS
 )
 
 
-# Columns to retrieve from PMS
 ISSUE_COLUMNS = [
     "tracker",
     "status",
@@ -32,18 +34,29 @@ def navigate_to_tickets(page):
         ("set_filter", "1"),
         ("sort", "id:desc"),
 
+        # Assigned to the current logged-in user.
         ("f[]", "assigned_to_id"),
         ("op[assigned_to_id]", "="),
-        ("v[assigned_to_id][]", DEFAULT_FILTERS["assigned_to_id"]),
+        (
+            "v[assigned_to_id][]",
+            DEFAULT_FILTERS["assigned_to_id"]
+        ),
 
+        # Current sprint.
         ("f[]", "fixed_version_id"),
         ("op[fixed_version_id]", "="),
-        ("v[fixed_version_id][]", DEFAULT_FILTERS["fixed_version_id"]),
+        (
+            "v[fixed_version_id][]",
+            DEFAULT_FILTERS["fixed_version_id"]
+        ),
     ]
 
-    # Configure the issue table columns
+    # Configure issue table columns.
     for column in ISSUE_COLUMNS:
-        params.append(("c[]", column))
+
+        params.append(
+            ("c[]", column)
+        )
 
     query_string = urlencode(params)
 
@@ -53,10 +66,14 @@ def navigate_to_tickets(page):
 
     page.wait_for_load_state("domcontentloaded")
 
-    # Wait until issue table is available
-    page.locator("table.issues").wait_for(state="visible")
+    page.locator(
+        "table.issues"
+    ).wait_for(state="visible")
 
-    print("Navigated to filtered Issues page")
+    print(
+        "Navigated to tickets assigned to me "
+        f"in sprint {DEFAULT_FILTERS['fixed_version_id']}"
+    )
 
     return page
 
@@ -71,9 +88,11 @@ def get_cell_value(row, column):
     return cell.first.inner_text().strip() or None
 
 
-def extract_tickets(page):
+def extract_current_page_tickets(page):
 
-    rows = page.locator("table.issues tbody tr.issue")
+    rows = page.locator(
+        "table.issues tbody tr.issue"
+    )
 
     issues = []
 
@@ -81,7 +100,6 @@ def extract_tickets(page):
 
         row = rows.nth(index)
 
-        # Extract issue ID and URL
         id_cell = row.locator("td.id")
 
         issue_id = id_cell.inner_text().strip()
@@ -91,7 +109,15 @@ def extract_tickets(page):
         issue_url = None
 
         if issue_link.count() > 0:
+
             issue_url = issue_link.first.get_attribute("href")
+
+            if issue_url:
+
+                issue_url = urljoin(
+                    PMS_BASE_URL,
+                    issue_url
+                )
 
         issue = {
             "id": issue_id,
@@ -105,8 +131,6 @@ def extract_tickets(page):
             "updated_at": get_cell_value(row, "updated_on"),
             "target_version": get_cell_value(row, "fixed_version"),
             "parent_task": get_cell_value(row, "parent"),
-
-            # Progress and time tracking
             "estimated_hours": get_cell_value(row, "estimated_hours"),
             "remaining_hours": get_cell_value(row, "estimated_remaining_hours"),
             "spent_hours": get_cell_value(row, "spent_hours"),
@@ -117,6 +141,66 @@ def extract_tickets(page):
 
         issues.append(issue)
 
-    print(f"Total issues extracted: {len(issues)}")
-
     return issues
+
+
+def extract_tickets(page):
+
+    started = time.perf_counter()
+
+    all_issues = []
+    visited_pages = set()
+
+    while True:
+
+        current_url = page.url
+
+        if current_url in visited_pages:
+            break
+
+        visited_pages.add(current_url)
+
+        all_issues.extend(
+            extract_current_page_tickets(page)
+        )
+
+        # Find the next pagination link.
+        next_link = page.locator(
+            ".pagination a.next, "
+            ".pagination .next a, "
+            ".pagination a[rel='next']"
+        ).first
+
+        if next_link.count() == 0:
+            break
+
+        next_url = next_link.get_attribute("href")
+
+        if not next_url:
+            break
+
+        next_url = urljoin(
+            PMS_BASE_URL,
+            next_url
+        )
+
+        if next_url in visited_pages:
+            break
+
+        page.goto(next_url)
+
+        page.wait_for_load_state("domcontentloaded")
+
+        page.locator(
+            "table.issues"
+        ).wait_for(state="visible")
+
+    print(
+        f"[TIMING] Extract all tickets: "
+        f"{time.perf_counter() - started:.2f}s"
+    )
+    print(
+        f"Total tickets assigned to me in current sprint: {len(all_issues)}"
+    )
+
+    return all_issues
