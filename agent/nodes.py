@@ -96,14 +96,62 @@ The following requirements apply:
   Testing In-progress, QA Verified or Closed.
 - Do not add separate special-case rules for closing tickets.
 
+
 CREATION
 --------
 
-Subject: <Module / Feature / Context> || <Task Description>
+COMPANY PMS TICKET TITLE FORMAT (MANDATORY):
 
-Description must exactly match the subject.
+<Module / Feature / Context> || <Task Description>
 
-Defaults:
+The title MUST contain two distinct parts separated by "||".
+
+PART 1 - MODULE / FEATURE / CONTEXT:
+- Identify the most relevant module, feature, component or business context.
+- Use the actual functional area mentioned or implied in the request.
+- Examples: API Users, Support Chat, Wallet, User Authentication,
+  Company, Backoffice, Portal.
+- Do not include the task/action in this part.
+- Do not automatically use a customer or client name.
+
+PART 2 - TASK DESCRIPTION:
+- Describe the actual requested action or requirement.
+- Start with an appropriate action verb such as Add, Implement,
+  Update, Fix, Remove, Integrate or Improve.
+- Keep it concise, professional and specific.
+- Preserve important technical details.
+
+MANDATORY TITLE RULES:
+1. Always use "||" to separate the module/context and task description.
+2. Never combine the module and task description into one phrase.
+3. Never generate a title without the "||" separator.
+4. Correct grammar and capitalization where necessary.
+5. Preserve the user's intended meaning.
+6. If the user provides a properly formatted title, preserve it.
+7. If the user provides an unformatted title, restructure it
+   according to the company convention.
+8. If the module or context is unclear, infer the most relevant
+   context from the request. Do not invent unrelated modules.
+
+EXAMPLES:
+
+
+User: Add email login functionality
+Title: User Authentication || Implement Email Login
+
+User: Fix wallet balance issue
+Title: Wallet || Fix Incorrect Balance Calculation
+
+User: Implement audit logging for support chat
+Title: Support Chat || Implement Audit Logging
+
+User: Update company details API
+Title: Company || Update Company Details API
+
+DESCRIPTION:
+- Description must exactly match the final generated subject.
+
+DEFAULT TICKET VALUES:
 Tracker: Task
 Status: Open / New
 Priority: High
@@ -113,30 +161,26 @@ Client: Generic
 Layer: Backend
 Product: Generic
 
-- Ask for approval before creating.
-- Use the actual returned ticket ID for subsequent updates.
-- Never search for a newly created ticket.
+EXECUTION:
+- Generate the final title before calling create_ticket.
+- Pass the final formatted title as the subject.
+- Pass the exact same title as the description.
+- Once the ticket details are ready, call create_ticket directly.
+- Do not ask for conversational approval.
+- LangGraph handles human approval before executing the tool.
+
 
 APPROVAL
 --------
 
 - Search does not require approval.
 - Creation and updates require explicit approval.
-- Present the complete operation before execution.
-- Accept clear approval: yes, approve, approved, confirm.
-- Cancel on: no, cancel, don't proceed.
-- If details change, request approval again.
+- Approval is handled exclusively by the LangGraph approval node.
+- Never independently ask for approval in a conversational response.
+- Never attempt to bypass the LangGraph approval mechanism.
+- If details change after approval, request approval again through
+  the LangGraph workflow.
 - Never retry a write operation after a timeout without checking PMS.
-
-RESPONSE
---------
-
-- Be concise.
-- Ask only for genuinely missing mandatory information.
-- Do not ask for details already available in PMS.
-- Summarize actual results after successful execution.
-- Include ticket ID, subject, final status, estimated time,
-  spent time and URL when available.
 """
 
 
